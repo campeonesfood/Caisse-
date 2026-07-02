@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Campeones">
+<title>Campeones Food — Caisse Nuit</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root {
+  --bg:#0a0a12; --surface:#13131f; --card:#1c1c2e; --border:#2a2a40;
+  --accent:#e63946; --accent2:#f4a261; --gold:#ffd166; --green:#06d6a0;
+  --blue:#4cc9f0; --purple:#c77dff; --text:#f0f0f5; --muted:#888899;
+  --radius:14px; --radius-sm:8px;
+}
+body { background:var(--bg); color:var(--text); font-family:-apple-system,'SF Pro Display','Segoe UI',sans-serif; min-height:100vh; overflow-x:hidden; }
+
+/* HEADER */
+header { background:linear-gradient(135deg,#1a0a14 0%,#0d0d1a 100%); border-bottom:1px solid var(--border); padding:14px 16px 10px; position:sticky; top:0; z-index:100; }
+.header-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.brand { font-size:18px; font-weight:800; background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.session-info { font-size:11px; color:var(--muted); text-align:right; }
+#session-time { color:var(--gold); font-weight:600; }
+.total-bar { display:flex; align-items:center; justify-content:space-between; background:var(--card); border-radius:var(--radius-sm); padding:10px 14px; border:1px solid var(--border); }
+.total-amount { font-size:26px; font-weight:800; color:var(--green); }
+.total-label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+.total-cmd span { color:var(--accent2); font-weight:700; font-size:16px; display:block; }
+.total-cmd { font-size:12px; color:var(--muted); text-align:right; }
+
+/* TABS */
+.tabs { display:flex; gap:6px; padding:12px 16px 0; overflow-x:auto; scrollbar-width:none; }
+.tabs::-webkit-scrollbar { display:none; }
+.tab { flex-shrink:0; padding:8px 16px; border-radius:20px; font-size:13px; font-weight:600; border:1.5px solid var(--border); background:var(--card); color:var(--muted); cursor:pointer; transition:all 0.2s; }
+.tab.active { background:var(--accent); border-color:var(--accent); color:white; }
+
+/* MENU SECTIONS */
+.menu-section { padding:12px 16px; display:none; }
+.menu-section.active { display:block; }
+.section-title { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:10px; }
+.items-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.items-grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+
+.item-btn { background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius); padding:14px 12px; cursor:pointer; transition:all 0.15s; text-align:left; position:relative; overflow:hidden; }
+.item-btn:active { transform:scale(0.96); opacity:0.85; }
+.item-btn.burger { border-left:3px solid var(--accent); }
+.item-btn.wrap { border-left:3px solid var(--accent2); }
+.item-btn.rice { border-left:3px solid var(--gold); }
+.item-btn.boisson { border-left:3px solid var(--blue); }
+.item-btn.dessert { border-left:3px solid var(--purple); }
+.item-btn.formule { border-left:3px solid var(--green); }
+.item-emoji { font-size:22px; display:block; margin-bottom:6px; }
+.item-name { font-size:13px; font-weight:700; color:var(--text); line-height:1.3; }
+.item-price { font-size:15px; font-weight:800; color:var(--accent2); margin-top:4px; }
+.item-badge { position:absolute; top:8px; right:8px; background:var(--accent); color:white; font-size:11px; font-weight:800; padding:2px 7px; border-radius:10px; display:none; }
+.item-badge.show { display:block; }
+
+/* PANIER */
+.panier-section { padding:12px 16px; display:none; }
+.panier-section.active { display:block; }
+.panier-empty { text-align:center; padding:40px 20px; color:var(--muted); }
+.panier-empty-icon { font-size:48px; display:block; margin-bottom:12px; }
+.panier-items { display:flex; flex-direction:column; gap:8px; }
+.panier-item { background:var(--card); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 14px; }
+.panier-item-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.panier-item-info { flex:1; }
+.panier-item-name { font-size:13px; font-weight:600; }
+.panier-item-detail { font-size:11px; color:var(--muted); margin-top:2px; }
+.panier-item-price { font-size:12px; color:var(--accent2); margin-top:2px; }
+.qty-controls { display:flex; align-items:center; gap:8px; }
+.qty-btn { width:30px; height:30px; border-radius:50%; border:none; font-size:18px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.15s; }
+.qty-btn:active { transform:scale(0.9); }
+.qty-minus { background:var(--border); color:var(--accent); }
+.qty-plus { background:var(--accent); color:white; }
+.qty-num { font-size:16px; font-weight:800; min-width:24px; text-align:center; }
+.panier-total { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-top:12px; }
+.panier-line { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin-bottom:6px; }
+.panier-line.total { font-size:18px; font-weight:800; color:var(--green); border-top:1px solid var(--border); padding-top:10px; margin-top:6px; margin-bottom:0; }
+
+/* PAYMENT SELECTOR */
+.payment-selector { display:flex; gap:10px; margin-top:12px; }
+.pay-btn { flex:1; padding:14px; border-radius:var(--radius); border:2px solid var(--border); background:var(--card); color:var(--muted); font-size:14px; font-weight:700; cursor:pointer; transition:all 0.2s; text-align:center; }
+.pay-btn.selected { border-color:var(--green); color:var(--green); background:#0a1f18; }
+.pay-btn .pay-icon { font-size:22px; display:block; margin-bottom:4px; }
+
+/* ACTIONS */
+.actions { display:flex; gap:10px; padding:12px 16px; margin-top:4px; }
+.btn { flex:1; padding:16px; border-radius:var(--radius); border:none; font-size:15px; font-weight:800; cursor:pointer; transition:all 0.15s; letter-spacing:0.3px; }
+.btn:active { transform:scale(0.97); }
+.btn-clear { background:var(--card); color:var(--accent); border:1.5px solid var(--accent); }
+.btn-validate { background:linear-gradient(135deg,var(--accent),#c1121f); color:white; }
+.btn-validate:disabled { opacity:0.4; pointer-events:none; }
+
+/* MODAL */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:200; display:flex; align-items:flex-end; opacity:0; pointer-events:none; transition:opacity 0.3s; }
+.modal-overlay.show { opacity:1; pointer-events:all; }
+.modal { background:var(--surface); border-radius:24px 24px 0 0; padding:24px 20px 40px; width:100%; max-height:85vh; overflow-y:auto; transform:translateY(100%); transition:transform 0.3s; }
+.modal-overlay.show .modal { transform:translateY(0); }
+.modal-title { font-size:16px; font-weight:800; margin-bottom:6px; }
+.modal-sub { font-size:12px; color:var(--muted); margin-bottom:20px; }
+.modal-section { margin-bottom:20px; }
+.modal-section-title { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; }
+.modal-options { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.modal-option { padding:12px; border-radius:var(--radius-sm); border:1.5px solid var(--border); background:var(--card); cursor:pointer; text-align:center; transition:all 0.2s; }
+.modal-option.selected { border-color:var(--green); background:#0a1f18; }
+.modal-option .opt-icon { font-size:20px; display:block; margin-bottom:4px; }
+.modal-option .opt-name { font-size:12px; font-weight:600; }
+.modal-option .opt-price { font-size:11px; color:var(--accent2); margin-top:2px; }
+.modal-confirm { width:100%; padding:16px; border-radius:var(--radius); border:none; background:linear-gradient(135deg,var(--green),#04a87e); color:#000; font-size:16px; font-weight:800; cursor:pointer; margin-top:10px; }
+
+/* TICKET */
+.ticket-section { padding:12px 16px; display:none; }
+.ticket-section.active { display:block; }
+.ticket { background:#fff; color:#111; border-radius:var(--radius); padding:20px; font-family:'Courier New',monospace; max-width:320px; margin:0 auto; }
+.ticket-header { text-align:center; border-bottom:2px dashed #ccc; padding-bottom:12px; margin-bottom:12px; }
+.ticket-logo { font-size:18px; font-weight:900; letter-spacing:1px; }
+.ticket-sub { font-size:11px; color:#666; margin-top:2px; }
+.ticket-date { font-size:11px; color:#555; margin-top:6px; }
+.ticket-items { border-bottom:1px dashed #ccc; padding-bottom:10px; margin-bottom:10px; }
+.ticket-line { display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px; }
+.ticket-detail { font-size:10px; color:#666; margin-left:10px; margin-bottom:4px; }
+.ticket-total { font-size:16px; font-weight:900; display:flex; justify-content:space-between; margin-bottom:6px; }
+.ticket-pay { font-size:12px; color:#444; display:flex; justify-content:space-between; margin-top:4px; }
+.ticket-footer { text-align:center; margin-top:12px; border-top:1px dashed #ccc; padding-top:12px; font-size:10px; color:#888; }
+.ticket-actions { display:flex; gap:8px; margin-top:12px; max-width:320px; margin-left:auto; margin-right:auto; }
+.ticket-btn { flex:1; padding:14px; border-radius:var(--radius); border:none; font-size:13px; font-weight:700; cursor:pointer; }
+.ticket-btn-pdf { background:var(--accent); color:white; }
+.ticket-btn-new { background:var(--card); color:var(--text); border:1px solid var(--border); }
+
+/* HISTORIQUE */
+.histo-section { padding:12px 16px; display:none; }
+.histo-section.active { display:block; }
+.histo-summary { background:linear-gradient(135deg,#1a0a14,#0d1a0d); border:1px solid var(--green); border-radius:var(--radius); padding:16px; margin-bottom:16px; }
+.histo-summary-title { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; }
+.histo-summary-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.histo-stat-val { font-size:22px; font-weight:800; color:var(--green); }
+.histo-stat-lab { font-size:11px; color:var(--muted); }
+.histo-pay-split { display:flex; gap:10px; margin-top:12px; }
+.histo-pay-card { flex:1; background:var(--card); border-radius:var(--radius-sm); padding:10px; border:1px solid var(--border); text-align:center; }
+.histo-pay-val { font-size:16px; font-weight:800; }
+.histo-pay-lab { font-size:10px; color:var(--muted); margin-top:2px; }
+.cash-val { color:var(--gold); }
+.cb-val { color:var(--blue); }
+
+.histo-item { background:var(--card); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 14px; margin-bottom:8px; cursor:pointer; }
+.histo-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+.histo-cmd { font-size:11px; color:var(--muted); }
+.histo-total { font-size:16px; font-weight:800; color:var(--green); }
+.histo-items-preview { font-size:12px; color:var(--muted); }
+.histo-pay-badge { font-size:10px; padding:2px 8px; border-radius:10px; font-weight:700; }
+.histo-pay-badge.cash { background:#2a1f00; color:var(--gold); }
+.histo-pay-badge.cb { background:#001a2a; color:var(--blue); }
+
+/* SESSIONS */
+.sessions-section { padding:12px 16px; display:none; }
+.sessions-section.active { display:block; }
+.session-card { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:10px; cursor:pointer; }
+.session-card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.session-card-date { font-size:14px; font-weight:700; }
+.session-card-total { font-size:18px; font-weight:800; color:var(--green); }
+.session-card-stats { display:flex; gap:16px; font-size:12px; color:var(--muted); }
+.session-empty { text-align:center; padding:40px 20px; color:var(--muted); }
+
+/* BOTTOM NAV */
+.bottom-nav { position:fixed; bottom:0; left:0; right:0; background:var(--surface); border-top:1px solid var(--border); display:flex; z-index:100; padding-bottom:env(safe-area-inset-bottom); }
+.nav-btn { flex:1; padding:12px 4px 10px; border:none; background:transparent; color:var(--muted); cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:10px; font-weight:600; transition:color 0.2s; position:relative; }
+.nav-btn.active { color:var(--accent); }
+.nav-icon { font-size:22px; }
+.nav-badge { position:absolute; top:6px; right:calc(50% - 18px); background:var(--accent); color:white; font-size:10px; font-weight:800; width:18px; height:18px; border-radius:50%; display:none; align-items:center; justify-content:center; }
+.nav-badge.show { display:flex; }
+
+.spacer-bottom { height:90px; }
+.toast { position:fixed; top:100px; left:50%; transform:translateX(-50%) translateY(-20px); background:var(--green); color:#000; padding:10px 20px; border-radius:20px; font-size:13px; font-weight:700; opacity:0; transition:all 0.3s; z-index:999; white-space:nowrap; }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand" id="brand-btn">⚽ CAMPEONES</div>
+    <div class="session-info">Soirée du <span id="session-time"></span></div>
+  </div>
+  <div class="total-bar">
+    <div>
+      <div class="total-label">Total soirée</div>
+      <div class="total-amount" id="grand-total">0,00 €</div>
+    </div>
+    <div class="total-cmd">
+      <span id="cmd-count">0</span>
+      commandes
+    </div>
+  </div>
+</header>
+
+<!-- MENU TABS -->
+<div class="tabs" id="menu-tabs" style="display:none">
+  <button class="tab active" onclick="showCat('burgers',this)">🍔 Burgers</button>
+  <button class="tab" onclick="showCat('wraps',this)">🌯 Wraps</button>
+  <button class="tab" onclick="showCat('rice',this)">🍚 Rice</button>
+  <button class="tab" onclick="showCat('formules',this)">🎯 Formules</button>
+  <button class="tab" onclick="showCat('boissons',this)">🥤 Boissons</button>
+  <button class="tab" onclick="showCat('desserts',this)">🍰 Desserts</button>
+</div>
+
+<!-- BURGERS -->
+<div class="menu-section" id="cat-burgers" style="display:none">
+  <p class="section-title">Burgers</p>
+  <div class="items-grid">
+    <button class="item-btn burger" onclick="addSimple('Long Bacon',7.90,'LB')"><span class="item-emoji">🥓</span><span class="item-name">Long Bacon</span><div class="item-price">7,90 €</div><span class="item-badge" id="b-LB"></span></button>
+    <button class="item-btn burger" onclick="addSimple('Long Chicken',7.90,'LC')"><span class="item-emoji">🍗</span><span class="item-name">Long Chicken</span><div class="item-price">7,90 €</div><span class="item-badge" id="b-LC"></span></button>
+    <button class="item-btn burger" onclick="addSimple('King Beef',10.90,'KB')"><span class="item-emoji">👑</span><span class="item-name">King Beef</span><div class="item-price">10,90 €</div><span class="item-badge" id="b-KB"></span></button>
+    <button class="item-btn burger" onclick="addSimple('Crunchy Chicken',10.90,'CC')"><span class="item-emoji">🔥</span><span class="item-name">Crunchy Chicken</span><div class="item-price">10,90 €</div><span class="item-badge" id="b-CC"></span></button>
+  </div>
+</div>
+
+<!-- WRAPS -->
+<div class="menu-section" id="cat-wraps" style="display:none">
+  <p class="section-title">Wraps</p>
+  <div class="items-grid">
+    <button class="item-btn wrap" onclick="addSimple('Wrap Ranch',7.90,'WR')"><span class="item-emoji">🌯</span><span class="item-name">Wrap Ranch</span><div class="item-price">7,90 €</div><span class="item-badge" id="b-WR"></span></button>
+    <button class="item-btn wrap" onclick="addSimple('Wrap Farmer',7.90,'WF')"><span class="item-emoji">🌾</span><span class="item-name">Wrap Farmer</span><div class="item-price">7,90 €</div><span class="item-badge" id="b-WF"></span></button>
+  </div>
+</div>
+
+<!-- RICE -->
+<div class="menu-section" id="cat-rice" style="display:none">
+  <p class="section-title">Crousty Rice</p>
+  <div class="items-grid">
+    <button class="item-btn rice" onclick="addSimple('Crousty Rice',9.90,'CR')"><span class="item-emoji">🍚</span><span class="item-name">Crousty Rice</span><div class="item-price">9,90 €</div><span class="item-badge" id="b-CR"></span></button>
+  </div>
+</div>
+
+<!-- FORMULES -->
+<div class="menu-section" id="cat-formules" style="display:none">
+  <p class="section-title">Formules — Boisson + Dessert inclus</p>
+  <div class="items-grid">
+    <button class="item-btn formule" onclick="openFormule('Menu Classic','MC',11.90)"><span class="item-emoji">🎯</span><span class="item-name">Menu Classic</span><div class="item-price">11,90 €</div><span class="item-badge" id="b-MC"></span></button>
+    <button class="item-btn formule" onclick="openFormule('Menu Crousty Rice','MR',13.90)"><span class="item-emoji">🍚</span><span class="item-name">Menu Crousty Rice</span><div class="item-price">13,90 €</div><span class="item-badge" id="b-MR"></span></button>
+    <button class="item-btn formule" onclick="openFormule('Menu Champions','MCH',14.90)"><span class="item-emoji">🏆</span><span class="item-name">Menu Champions</span><div class="item-price">14,90 €</div><span class="item-badge" id="b-MCH"></span></button>
+    <button class="item-btn formule" onclick="openFormule('Menu Duo','MD',22.90,2)"><span class="item-emoji">👥</span><span class="item-name">Menu Duo</span><div class="item-price">22,90 €</div><span class="item-badge" id="b-MD"></span></button>
+    <button class="item-btn formule" onclick="openFormule('Duo Champions','MDC',27.90,2)"><span class="item-emoji">⚡</span><span class="item-name">Duo Champions</span><div class="item-price">27,90 €</div><span class="item-badge" id="b-MDC"></span></button>
+    <button class="item-btn formule" onclick="openFormule('Box Champions','BC',49.90,4)"><span class="item-emoji">📦</span><span class="item-name">Box Champions</span><div class="item-price">49,90 €</div><span class="item-badge" id="b-BC"></span></button>
+  </div>
+</div>
+
+<!-- BOISSONS -->
+<div class="menu-section" id="cat-boissons" style="display:none">
+  <p class="section-title">Boissons à la carte</p>
+  <div class="items-grid">
+    <button class="item-btn boisson" onclick="addSimple('Coca-Cola',2.00,'COCA')"><span class="item-emoji">🥤</span><span class="item-name">Coca-Cola</span><div class="item-price">2,00 €</div><span class="item-badge" id="b-COCA"></span></button>
+    <button class="item-btn boisson" onclick="addSimple('Coca Cherry',2.00,'COCH')"><span class="item-emoji">🍒</span><span class="item-name">Coca Cherry</span><div class="item-price">2,00 €</div><span class="item-badge" id="b-COCH"></span></button>
+    <button class="item-btn boisson" onclick="addSimple('Oasis',2.00,'OAS')"><span class="item-emoji">🍊</span><span class="item-name">Oasis</span><div class="item-price">2,00 €</div><span class="item-badge" id="b-OAS"></span></button>
+    <button class="item-btn boisson" onclick="addSimple('Lipton Ice Tea',2.00,'LIP')"><span class="item-emoji">🍵</span><span class="item-name">Lipton Ice Tea</span><div class="item-price">2,00 €</div><span class="item-badge" id="b-LIP"></span></button>
+    <button class="item-btn boisson" onclick="addSimple('Eau plate',2.00,'EAU')"><span class="item-emoji">💧</span><span class="item-name">Eau plate</span><div class="item-price">2,00 €</div><span class="item-badge" id="b-EAU"></span></button>
+    <button class="item-btn boisson" onclick="addSimple('Red Bull',2.50,'RB')"><span class="item-emoji">🐂</span><span class="item-name">Red Bull</span><div class="item-price">2,50 €</div><span class="item-badge" id="b-RB"></span></button>
+  </div>
+</div>
+
+<!-- DESSERTS -->
+<div class="menu-section" id="cat-desserts" style="display:none">
+  <p class="section-title">My Can — Desserts</p>
+  <div class="items-grid">
+    <button class="item-btn dessert" onclick="addSimple('My Can Choco Bomb',3.50,'MCB')"><span class="item-emoji">🍫</span><span class="item-name">Choco Bomb</span><div class="item-price">3,50 €</div><span class="item-badge" id="b-MCB"></span></button>
+    <button class="item-btn dessert" onclick="addSimple('My Can Crème Brûlée',3.50,'MCCB')"><span class="item-emoji">🍮</span><span class="item-name">Crème Brûlée</span><div class="item-price">3,50 €</div><span class="item-badge" id="b-MCCB"></span></button>
+    <button class="item-btn dessert" onclick="addSimple('My Can Paris Brest',3.50,'MCPB')"><span class="item-emoji">🥐</span><span class="item-name">Paris Brest</span><div class="item-price">3,50 €</div><span class="item-badge" id="b-MCPB"></span></button>
+    <button class="item-btn dessert" onclick="addSimple('My Can Pistache Framboise',3.50,'MCPF')"><span class="item-emoji">💚</span><span class="item-name">Pistache Framboise</span><div class="item-price">3,50 €</div><span class="item-badge" id="b-MCPF"></span></button>
+    <button class="item-btn dessert" onclick="addSimple('My Can Mangue Coco',3.50,'MCMC')"><span class="item-emoji">🥭</span><span class="item-name">Mangue Coco</span><div class="item-price">3,50 €</div><span class="item-badge" id="b-MCMC"></span></button>
+    <button class="item-btn dessert" onclick="addSimple('My Can Fruits Rouges',3.50,'MCFR')"><span class="item-emoji">🍓</span><span class="item-name">Fruits Rouges</span><div class="item-price">3,50 €</div><span class="item-badge" id="b-MCFR"></span></button>
+    <button class="item-btn dessert" onclick="addSimple('Tarte Daim',3.50,'TD')"><span class="item-emoji">🍰</span><span class="item-name">Tarte Daim</span><div class="item-price">3,50 €</div><span class="item-badge" id="b-TD"></span></button>
+  </div>
+</div>
+
+<!-- PANIER -->
+<div class="panier-section" id="page-panier" style="display:none">
+  <div id="panier-empty" class="panier-empty"><span class="panier-empty-icon">🛒</span><p>Panier vide</p><p style="font-size:12px;margin-top:6px">Ajoute des produits depuis le menu</p></div>
+  <div id="panier-items" class="panier-items"></div>
+  <div id="panier-total-block" class="panier-total" style="display:none">
+    <div class="panier-line"><span>Sous-total</span><span id="pt-sub">0,00 €</span></div>
+    <div class="panier-line total"><span>TOTAL</span><span id="pt-total">0,00 €</span></div>
+  </div>
+  <div id="pay-selector" style="display:none">
+    <p style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;padding:12px 0 8px">Mode de paiement</p>
+    <div class="payment-selector">
+      <button class="pay-btn" id="pay-cash" onclick="selectPay('cash')"><span class="pay-icon">💵</span>Espèces</button>
+      <button class="pay-btn" id="pay-cb" onclick="selectPay('cb')"><span class="pay-icon">💳</span>CB / TPE</button>
+    </div>
+  </div>
+  <div id="panier-actions" class="actions" style="display:none">
+    <button class="btn btn-clear" onclick="clearPanier()">🗑 Vider</button>
+    <button class="btn btn-validate" id="btn-validate" onclick="validateOrder()" disabled>✅ Valider</button>
+  </div>
+  <div class="spacer-bottom"></div>
+</div>
+
+<!-- TICKET -->
+<div class="ticket-section" id="page-ticket" style="display:none">
+  <div id="ticket-content"></div>
+  <div class="ticket-actions">
+    <button class="ticket-btn ticket-btn-pdf" onclick="exportPDF()">📄 Exporter PDF</button>
+    <button class="ticket-btn ticket-btn-new" onclick="showPage('menu')">🍔 Nouvelle cmd</button>
+  </div>
+  <div class="spacer-bottom"></div>
+</div>
+
+<!-- HISTORIQUE SOIRÉE -->
+<div class="histo-section" id="page-histo" style="display:none">
+  <div class="histo-summary">
+    <div class="histo-summary-title">📊 Résumé soirée en cours</div>
+    <div class="histo-summary-grid">
+      <div class="histo-stat"><div class="histo-stat-val" id="hs-cmd">0</div><div class="histo-stat-lab">Commandes</div></div>
+      <div class="histo-stat"><div class="histo-stat-val" id="hs-ca">0,00 €</div><div class="histo-stat-lab">CA Total</div></div>
+      <div class="histo-stat"><div class="histo-stat-val" id="hs-avg">0,00 €</div><div class="histo-stat-lab">Ticket moyen</div></div>
+      <div class="histo-stat"><div class="histo-stat-val" id="hs-top">—</div><div class="histo-stat-lab">Top produit</div></div>
+    </div>
+    <div class="histo-pay-split">
+      <div class="histo-pay-card"><div class="histo-pay-val cash-val" id="hs-cash">0,00 €</div><div class="histo-pay-lab">💵 Espèces</div></div>
+      <div class="histo-pay-card"><div class="histo-pay-val cb-val" id="hs-cb">0,00 €</div><div class="histo-pay-lab">💳 CB / TPE</div></div>
+    </div>
+  </div>
+  <div id="histo-list"></div>
+  <div class="spacer-bottom"></div>
+</div>
+
+<!-- SESSIONS ARCHIVÉES -->
+<div class="sessions-section" id="page-sessions" style="display:none">
+  <div id="sessions-list"></div>
+  <div class="spacer-bottom"></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-menu" onclick="showPage('menu')"><span class="nav-icon">🍔</span>Menu</button>
+  <button class="nav-btn" id="nav-panier" onclick="showPage('panier')"><span class="nav-icon">🛒</span>Panier<span class="nav-badge" id="nav-badge"></span></button>
+  <button class="nav-btn" id="nav-ticket" onclick="showPage('ticket')"><span class="nav-icon">🧾</span>Ticket</button>
+  <button class="nav-btn" id="nav-histo" onclick="showPage('histo')"><span class="nav-icon">📊</span>Soirée</button>
+  <button class="nav-btn" id="nav-sessions" onclick="showPage('sessions')"><span class="nav-icon">📅</span>Archives</button>
+</nav>
+
+<!-- MODAL FORMULE -->
+<div class="modal-overlay" id="formule-modal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Menu Classic</div>
+    <div class="modal-sub">Choisis la boisson et le dessert inclus</div>
+
+    <div class="modal-section">
+      <div class="modal-section-title">🥤 Boisson incluse</div>
+      <div class="modal-options" id="modal-boissons">
+        <div class="modal-option" onclick="selectOption('bois','Coca-Cola','COCA',this)"><span class="opt-icon">🥤</span><div class="opt-name">Coca-Cola</div></div>
+        <div class="modal-option" onclick="selectOption('bois','Coca Cherry','COCH',this)"><span class="opt-icon">🍒</span><div class="opt-name">Coca Cherry</div></div>
+        <div class="modal-option" onclick="selectOption('bois','Oasis','OAS',this)"><span class="opt-icon">🍊</span><div class="opt-name">Oasis</div></div>
+        <div class="modal-option" onclick="selectOption('bois','Lipton Ice Tea','LIP',this)"><span class="opt-icon">🍵</span><div class="opt-name">Lipton Ice Tea</div></div>
+        <div class="modal-option" onclick="selectOption('bois','Eau plate','EAU',this)"><span class="opt-icon">💧</span><div class="opt-name">Eau plate</div></div>
+      </div>
+    </div>
+
+    <div class="modal-section" id="modal-bois2-section" style="display:none">
+      <div class="modal-section-title">🥤 2ème Boisson</div>
+      <div class="modal-options" id="modal-boissons2">
+        <div class="modal-option" onclick="selectOption('bois2','Coca-Cola','COCA',this)"><span class="opt-icon">🥤</span><div class="opt-name">Coca-Cola</div></div>
+        <div class="modal-option" onclick="selectOption('bois2','Coca Cherry','COCH',this)"><span class="opt-icon">🍒</span><div class="opt-name">Coca Cherry</div></div>
+        <div class="modal-option" onclick="selectOption('bois2','Oasis','OAS',this)"><span class="opt-icon">🍊</span><div class="opt-name">Oasis</div></div>
+        <div class="modal-option" onclick="selectOption('bois2','Lipton Ice Tea','LIP',this)"><span class="opt-icon">🍵</span><div class="opt-name">Lipton Ice Tea</div></div>
+        <div class="modal-option" onclick="selectOption('bois2','Eau plate','EAU',this)"><span class="opt-icon">💧</span><div class="opt-name">Eau plate</div></div>
+      </div>
+    </div>
+
+    <div class="modal-section" id="modal-bois3-section" style="display:none">
+      <div class="modal-section-title">🥤 3ème Boisson</div>
+      <div class="modal-options" id="modal-boissons3">
+        <div class="modal-option" onclick="selectOption('bois3','Coca-Cola','COCA',this)"><span class="opt-icon">🥤</span><div class="opt-name">Coca-Cola</div></div>
+        <div class="modal-option" onclick="selectOption('bois3','Coca Cherry','COCH',this)"><span class="opt-icon">🍒</span><div class="opt-name">Coca Cherry</div></div>
+        <div class="modal-option" onclick="selectOption('bois3','Oasis','OAS',this)"><span class="opt-icon">🍊</span><div class="opt-name">Oasis</div></div>
+        <div class="modal-option" onclick="selectOption('bois3','Lipton Ice Tea','LIP',this)"><span class="opt-icon">🍵</span><div class="opt-name">Lipton Ice Tea</div></div>
+        <div class="modal-option" onclick="selectOption('bois3','Eau plate','EAU',this)"><span class="opt-icon">💧</span><div class="opt-name">Eau plate</div></div>
+      </div>
+    </div>
+
+    <div class="modal-section" id="modal-bois4-section" style="display:none">
+      <div class="modal-section-title">🥤 4ème Boisson</div>
+      <div class="modal-options" id="modal-boissons4">
+        <div class="modal-option" onclick="selectOption('bois4','Coca-Cola','COCA',this)"><span class="opt-icon">🥤</span><div class="opt-name">Coca-Cola</div></div>
+        <div class="modal-option" onclick="selectOption('bois4','Coca Cherry','COCH',this)"><span class="opt-icon">🍒</span><div class="opt-name">Coca Cherry</div></div>
+        <div class="modal-option" onclick="selectOption('bois4','Oasis','OAS',this)"><span class="opt-icon">🍊</span><div class="opt-name">Oasis</div></div>
+        <div class="modal-option" onclick="selectOption('bois4','Lipton Ice Tea','LIP',this)"><span class="opt-icon">🍵</span><div class="opt-name">Lipton Ice Tea</div></div>
+        <div class="modal-option" onclick="selectOption('bois4','Eau plate','EAU',this)"><span class="opt-icon">💧</span><div class="opt-name">Eau plate</div></div>
+      </div>
+    </div>
+
+    <div class="modal-section">
+      <div class="modal-section-title">🍰 Dessert inclus</div>
+      <div class="modal-options" id="modal-desserts">
+        <div class="modal-option" onclick="selectOption('dess','My Can Choco Bomb','MCB',this)"><span class="opt-icon">🍫</span><div class="opt-name">Choco Bomb</div></div>
+        <div class="modal-option" onclick="selectOption('dess','My Can Crème Brûlée','MCCB',this)"><span class="opt-icon">🍮</span><div class="opt-name">Crème Brûlée</div></div>
+        <div class="modal-option" onclick="selectOption('dess','My Can Paris Brest','MCPB',this)"><span class="opt-icon">🥐</span><div class="opt-name">Paris Brest</div></div>
+        <div class="modal-option" onclick="selectOption('dess','My Can Pistache Framboise','MCPF',this)"><span class="opt-icon">💚</span><div class="opt-name">Pistache Framboise</div></div>
+        <div class="modal-option" onclick="selectOption('dess','My Can Mangue Coco','MCMC',this)"><span class="opt-icon">🥭</span><div class="opt-name">Mangue Coco</div></div>
+        <div class="modal-option" onclick="selectOption('dess','My Can Fruits Rouges','MCFR',this)"><span class="opt-icon">🍓</span><div class="opt-name">Fruits Rouges</div></div>
+        <div class="modal-option" onclick="selectOption('dess','Tarte Daim','TD',this)"><span class="opt-icon">🍰</span><div class="opt-name">Tarte Daim</div></div>
+      </div>
+    </div>
+
+    <div class="modal-section" id="modal-dess2-section" style="display:none">
+      <div class="modal-section-title">🍰 2ème Dessert</div>
+      <div class="modal-options" id="modal-desserts2">
+        <div class="modal-option" onclick="selectOption('dess2','My Can Choco Bomb','MCB',this)"><span class="opt-icon">🍫</span><div class="opt-name">Choco Bomb</div></div>
+        <div class="modal-option" onclick="selectOption('dess2','My Can Crème Brûlée','MCCB',this)"><span class="opt-icon">🍮</span><div class="opt-name">Crème Brûlée</div></div>
+        <div class="modal-option" onclick="selectOption('dess2','My Can Paris Brest','MCPB',this)"><span class="opt-icon">🥐</span><div class="opt-name">Paris Brest</div></div>
+        <div class="modal-option" onclick="selectOption('dess2','My Can Pistache Framboise','MCPF',this)"><span class="opt-icon">💚</span><div class="opt-name">Pistache Framboise</div></div>
+        <div class="modal-option" onclick="selectOption('dess2','My Can Mangue Coco','MCMC',this)"><span class="opt-icon">🥭</span><div class="opt-name">Mangue Coco</div></div>
+        <div class="modal-option" onclick="selectOption('dess2','My Can Fruits Rouges','MCFR',this)"><span class="opt-icon">🍓</span><div class="opt-name">Fruits Rouges</div></div>
+        <div class="modal-option" onclick="selectOption('dess2','Tarte Daim','TD',this)"><span class="opt-icon">🍰</span><div class="opt-name">Tarte Daim</div></div>
+      </div>
+    </div>
+
+    <div class="modal-section" id="modal-dess3-section" style="display:none">
+      <div class="modal-section-title">🍰 3ème Dessert</div>
+      <div class="modal-options" id="modal-desserts3">
+        <div class="modal-option" onclick="selectOption('dess3','My Can Choco Bomb','MCB',this)"><span class="opt-icon">🍫</span><div class="opt-name">Choco Bomb</div></div>
+        <div class="modal-option" onclick="selectOption('dess3','My Can Crème Brûlée','MCCB',this)"><span class="opt-icon">🍮</span><div class="opt-name">Crème Brûlée</div></div>
+        <div class="modal-option" onclick="selectOption('dess3','My Can Paris Brest','MCPB',this)"><span class="opt-icon">🥐</span><div class="opt-name">Paris Brest</div></div>
+        <div class="modal-option" onclick="selectOption('dess3','My Can Pistache Framboise','MCPF',this)"><span class="opt-icon">💚</span><div class="opt-name">Pistache Framboise</div></div>
+        <div class="modal-option" onclick="selectOption('dess3','My Can Mangue Coco','MCMC',this)"><span class="opt-icon">🥭</span><div class="opt-name">Mangue Coco</div></div>
+        <div class="modal-option" onclick="selectOption('dess3','My Can Fruits Rouges','MCFR',this)"><span class="opt-icon">🍓</span><div class="opt-name">Fruits Rouges</div></div>
+        <div class="modal-option" onclick="selectOption('dess3','Tarte Daim','TD',this)"><span class="opt-icon">🍰</span><div class="opt-name">Tarte Daim</div></div>
+      </div>
+    </div>
+
+    <div class="modal-section" id="modal-dess4-section" style="display:none">
+      <div class="modal-section-title">🍰 4ème Dessert</div>
+      <div class="modal-options" id="modal-desserts4">
+        <div class="modal-option" onclick="selectOption('dess4','My Can Choco Bomb','MCB',this)"><span class="opt-icon">🍫</span><div class="opt-name">Choco Bomb</div></div>
+        <div class="modal-option" onclick="selectOption('dess4','My Can Crème Brûlée','MCCB',this)"><span class="opt-icon">🍮</span><div class="opt-name">Crème Brûlée</div></div>
+        <div class="modal-option" onclick="selectOption('dess4','My Can Paris Brest','MCPB',this)"><span class="opt-icon">🥐</span><div class="opt-name">Paris Brest</div></div>
+        <div class="modal-option" onclick="selectOption('dess4','My Can Pistache Framboise','MCPF',this)"><span class="opt-icon">💚</span><div class="opt-name">Pistache Framboise</div></div>
+        <div class="modal-option" onclick="selectOption('dess4','My Can Mangue Coco','MCMC',this)"><span class="opt-icon">🥭</span><div class="opt-name">Mangue Coco</div></div>
+        <div class="modal-option" onclick="selectOption('dess4','My Can Fruits Rouges','MCFR',this)"><span class="opt-icon">🍓</span><div class="opt-name">Fruits Rouges</div></div>
+        <div class="modal-option" onclick="selectOption('dess4','Tarte Daim','TD',this)"><span class="opt-icon">🍰</span><div class="opt-name">Tarte Daim</div></div>
+      </div>
+    </div>
+
+    <button class="modal-confirm" id="modal-confirm" onclick="confirmFormule()" disabled>✅ Ajouter au panier</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────
+let panier = [];
+let orders = [];
+let sessionTotal = 0;
+let sessionCash = 0;
+let sessionCB = 0;
+let lastTicket = null;
+let currentCat = 'burgers';
+let currentPage = 'menu';
+let selectedPay = null;
+let allSessions = [];
+
+// Formule modal state
+let modalFormule = null;
+let modalSelections = {};
+
+// ── INIT ──────────────────────────────────────────────────
+function init() {
+  const now = new Date();
+  document.getElementById('session-time').textContent = now.toLocaleDateString('fr-FR');
+
+  const saved = localStorage.getItem('cf_session');
+  if (saved) {
+    try {
+      const d = JSON.parse(saved);
+      orders = d.orders || [];
+      sessionTotal = d.sessionTotal || 0;
+      sessionCash = d.sessionCash || 0;
+      sessionCB = d.sessionCB || 0;
+      updateGrandTotal();
+    } catch(e) {}
+  }
+
+  const savedSessions = localStorage.getItem('cf_all_sessions');
+  if (savedSessions) {
+    try { allSessions = JSON.parse(savedSessions); } catch(e) {}
+  }
+
+  showPage('menu');
+}
+
+// ── PAGES ──────────────────────────────────────────────────
+function showPage(page) {
+  currentPage = page;
+  ['menu-tabs','cat-'+currentCat,'page-panier','page-ticket','page-histo','page-sessions'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+
+  const navId = 'nav-' + page;
+  if (document.getElementById(navId)) document.getElementById(navId).classList.add('active');
+
+  if (page === 'menu') {
+    document.getElementById('menu-tabs').style.display = 'flex';
+    document.getElementById('cat-'+currentCat).style.display = 'block';
+  } else if (page === 'panier') {
+    document.getElementById('page-panier').style.display = 'block';
+    renderPanier();
+  } else if (page === 'ticket') {
+    document.getElementById('page-ticket').style.display = 'block';
+    renderTicket();
+  } else if (page === 'histo') {
+    document.getElementById('page-histo').style.display = 'block';
+    renderHisto();
+  } else if (page === 'sessions') {
+    document.getElementById('page-sessions').style.display = 'block';
+    renderSessions();
+  }
+}
+
+function showCat(cat, btn) {
+  currentCat = cat;
+  document.querySelectorAll('.menu-section').forEach(s => s.style.display = 'none');
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('cat-'+cat).style.display = 'block';
+  btn.classList.add('active');
+}
+
+// ── ADD ITEMS ──────────────────────────────────────────────
+function addSimple(name, price, code) {
+  panier.push({ name, price, code, type: 'simple', id: Date.now() + Math.random() });
+  updateBadgeCount(code);
+  updateNavBadge();
+  showToast('+ ' + name);
+}
+
+function openFormule(name, code, price, qty = 1) {
+  modalFormule = { name, code, price, qty };
+  modalSelections = {};
+
+  document.getElementById('modal-title').textContent = name + ' — ' + fmt(price);
+  document.getElementById('modal-confirm').disabled = true;
+  document.querySelectorAll('.modal-option').forEach(o => o.classList.remove('selected'));
+
+  // Show/hide multi selectors based on qty
+  ['2','3','4'].forEach(n => {
+    document.getElementById('modal-bois'+n+'-section').style.display = qty >= parseInt(n) ? 'block' : 'none';
+    document.getElementById('modal-dess'+n+'-section').style.display = qty >= parseInt(n) ? 'block' : 'none';
+  });
+
+  document.getElementById('formule-modal').classList.add('show');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('formule-modal')) {
+    document.getElementById('formule-modal').classList.remove('show');
+  }
+}
+
+function selectOption(type, name, code, el) {
+  const container = el.parentElement;
+  container.querySelectorAll('.modal-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  modalSelections[type] = { name, code };
+  checkModalReady();
+}
+
+function checkModalReady() {
+  const qty = modalFormule.qty;
+  const needed = ['bois', 'dess'];
+  if (qty >= 2) { needed.push('bois2'); needed.push('dess2'); }
+  if (qty >= 3) { needed.push('bois3'); needed.push('dess3'); }
+  if (qty >= 4) { needed.push('bois4'); needed.push('dess4'); }
+  const ready = needed.every(k => modalSelections[k]);
+  document.getElementById('modal-confirm').disabled = !ready;
+}
+
+function confirmFormule() {
+  const f = modalFormule;
+  const s = modalSelections;
+  const qty = f.qty;
+
+  let details = [];
+  details.push('🥤 ' + s.bois.name);
+  if (qty >= 2) details.push('🥤 ' + s.bois2.name);
+  if (qty >= 3) details.push('🥤 ' + s.bois3.name);
+  if (qty >= 4) details.push('🥤 ' + s.bois4.name);
+  details.push('🍰 ' + s.dess.name);
+  if (qty >= 2) details.push('🍰 ' + s.dess2.name);
+  if (qty >= 3) details.push('🍰 ' + s.dess3.name);
+  if (qty >= 4) details.push('🍰 ' + s.dess4.name);
+
+  panier.push({
+    name: f.name,
+    price: f.price,
+    code: f.code,
+    type: 'formule',
+    details,
+    id: Date.now() + Math.random()
+  });
+
+  document.getElementById('formule-modal').classList.remove('show');
+  updateBadgeCount(f.code);
+  updateNavBadge();
+  showToast('+ ' + f.name);
+}
+
+// ── PANIER ────────────────────────────────────────────────
+function renderPanier() {
+  const empty = document.getElementById('panier-empty');
+  const list = document.getElementById('panier-items');
+  const totalBlock = document.getElementById('panier-total-block');
+  const actions = document.getElementById('panier-actions');
+  const paySelector = document.getElementById('pay-selector');
+
+  if (panier.length === 0) {
+    empty.style.display = 'block';
+    list.style.display = 'none';
+    totalBlock.style.display = 'none';
+    actions.style.display = 'none';
+    paySelector.style.display = 'none';
+    return;
+  }
+
+  empty.style.display = 'none';
+  list.style.display = 'flex';
+  totalBlock.style.display = 'block';
+  actions.style.display = 'flex';
+  paySelector.style.display = 'block';
+
+  list.innerHTML = panier.map((item, idx) => `
+    <div class="panier-item">
+      <div class="panier-item-row">
+        <div class="panier-item-info">
+          <div class="panier-item-name">${item.name}</div>
+          ${item.details ? '<div class="panier-item-detail">' + item.details.join(' · ') + '</div>' : ''}
+          <div class="panier-item-price">${fmt(item.price)}</div>
+        </div>
+        <button class="qty-btn qty-minus" onclick="removeFromPanier(${idx})">🗑</button>
+      </div>
+    </div>
+  `).join('');
+
+  const total = getPanierTotal();
+  document.getElementById('pt-sub').textContent = fmt(total);
+  document.getElementById('pt-total').textContent = fmt(total);
+
+  const btnVal = document.getElementById('btn-validate');
+  btnVal.disabled = !selectedPay;
+}
+
+function removeFromPanier(idx) {
+  const removed = panier.splice(idx, 1)[0];
+  updateBadgeCount(removed.code);
+  updateNavBadge();
+  renderPanier();
+}
+
+function clearPanier() {
+  panier = [];
+  selectedPay = null;
+  document.querySelectorAll('.item-badge').forEach(b => { b.style.display='none'; });
+  updateNavBadge();
+  renderPanier();
+}
+
+function getPanierTotal() {
+  return panier.reduce((s, i) => s + i.price, 0);
+}
+
+function selectPay(type) {
+  selectedPay = type;
+  document.getElementById('pay-cash').classList.toggle('selected', type === 'cash');
+  document.getElementById('pay-cb').classList.toggle('selected', type === 'cb');
+  document.getElementById('btn-validate').disabled = false;
+}
+
+function validateOrder() {
+  if (panier.length === 0 || !selectedPay) return;
+
+  const total = getPanierTotal();
+  const order = {
+    id: orders.length + 1,
+    time: new Date().toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' }),
+    date: new Date().toLocaleDateString('fr-FR'),
+    items: JSON.parse(JSON.stringify(panier)),
+    total,
+    pay: selectedPay
+  };
+
+  orders.push(order);
+  sessionTotal += total;
+  if (selectedPay === 'cash') sessionCash += total;
+  else sessionCB += total;
+  lastTicket = order;
+
+  saveSession();
+  updateGrandTotal();
+  clearPanier();
+  selectedPay = null;
+  showPage('ticket');
+}
+
+// ── TICKET ────────────────────────────────────────────────
+function renderTicket() {
+  const t = lastTicket;
+  if (!t) {
+    document.getElementById('ticket-content').innerHTML = `
+      <div style="text-align:center;padding:30px;color:#999"><div style="font-size:40px;margin-bottom:12px">🧾</div><p>Aucun ticket disponible</p></div>`;
+    return;
+  }
+
+  const payLabel = t.pay === 'cash' ? '💵 Espèces' : '💳 CB / TPE';
+  const lines = t.items.map(i => {
+    let html = `<div class="ticket-line"><span>${i.name}</span><span>${fmt(i.price)}</span></div>`;
+    if (i.details) {
+      i.details.forEach(d => {
+        html += `<div class="ticket-detail">↳ ${d}</div>`;
+      });
+    }
+    return html;
+  }).join('');
+
+  document.getElementById('ticket-content').innerHTML = `
+    <div class="ticket" id="ticket-printable">
+      <div class="ticket-header">
+        <div class="ticket-logo">⚽ CAMPEONES FOOD</div>
+        <div class="ticket-sub">Entrega Nocturna — Madrid</div>
+        <div class="ticket-date">${t.date} à ${t.time}</div>
+        <div class="ticket-date">Commande #${String(t.id).padStart(3,'0')}</div>
+      </div>
+      <div class="ticket-items">${lines}</div>
+      <div class="ticket-total"><span>TOTAL</span><span>${fmt(t.total)}</span></div>
+      <div class="ticket-pay"><span>Paiement</span><span>${payLabel}</span></div>
+      <div class="ticket-footer">
+        El hambre nunca duerme, nosotros tampoco.<br>
+        ⚽ @campeonesfood
+      </div>
+    </div>`;
+}
+
+function exportPDF() {
+  const el = document.getElementById('ticket-printable');
+  if (!el) return;
+  const t = lastTicket;
+  const opt = {
+    margin: 5,
+    filename: `ticket-campeones-${t ? t.id : 'X'}.pdf`,
+    image: { type:'jpeg', quality:0.98 },
+    html2canvas: { scale:2 },
+    jsPDF: { unit:'mm', format:[80,150], orientation:'portrait' }
+  };
+  html2pdf().set(opt).from(el).save();
+}
+
+// ── HISTORIQUE ────────────────────────────────────────────
+function renderHisto() {
+  document.getElementById('hs-cmd').textContent = orders.length;
+  document.getElementById('hs-ca').textContent = fmt(sessionTotal);
+  document.getElementById('hs-avg').textContent = orders.length > 0 ? fmt(sessionTotal / orders.length) : '0,00 €';
+  document.getElementById('hs-cash').textContent = fmt(sessionCash);
+  document.getElementById('hs-cb').textContent = fmt(sessionCB);
+
+  const counts = {};
+  orders.forEach(o => o.items.forEach(i => { counts[i.name] = (counts[i.name]||0) + 1; }));
+  const top = Object.entries(counts).sort((a,b) => b[1]-a[1])[0];
+  document.getElementById('hs-top').textContent = top ? top[0].split(' ').slice(0,2).join(' ') : '—';
+
+  const list = document.getElementById('histo-list');
+  if (orders.length === 0) {
+    list.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted)"><div style="font-size:40px">📊</div><p style="margin-top:12px">Aucune commande ce soir</p></div>`;
+    return;
+  }
+
+  list.innerHTML = [...orders].reverse().map(o => `
+    <div class="histo-item" onclick="viewOrder(${o.id})">
+      <div class="histo-header">
+        <span class="histo-cmd">Cmd #${String(o.id).padStart(3,'0')} — ${o.time}</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="histo-pay-badge ${o.pay}">${o.pay === 'cash' ? '💵' : '💳'}</span>
+          <span class="histo-total">${fmt(o.total)}</span>
+        </div>
+      </div>
+      <div class="histo-items-preview">${o.items.map(i => i.name).join(', ')}</div>
+    </div>`).join('');
+}
+
+function viewOrder(id) {
+  const order = orders.find(o => o.id === id);
+  if (order) { lastTicket = order; showPage('ticket'); }
+}
+
+// ── SESSIONS ARCHIVÉES ────────────────────────────────────
+function renderSessions() {
+  const list = document.getElementById('sessions-list');
+
+  if (allSessions.length === 0) {
+    list.innerHTML = `<div class="session-empty"><div style="font-size:48px">📅</div><p style="margin-top:12px">Aucune soirée archivée</p><p style="font-size:12px;margin-top:6px;color:var(--muted)">Les soirées s'archivent automatiquement</p></div>`;
+    return;
+  }
+
+  list.innerHTML = [...allSessions].reverse().map((s, idx) => `
+    <div class="session-card">
+      <div class="session-card-header">
+        <span class="session-card-date">📅 ${s.date}</span>
+        <span class="session-card-total">${fmt(s.sessionTotal)}</span>
+      </div>
+      <div class="session-card-stats">
+        <span>🛒 ${s.orders.length} commandes</span>
+        <span>💵 ${fmt(s.sessionCash)}</span>
+        <span>💳 ${fmt(s.sessionCB)}</span>
+        <span>🎯 Moy. ${s.orders.length > 0 ? fmt(s.sessionTotal/s.orders.length) : '0,00 €'}</span>
+      </div>
+    </div>`).join('');
+}
+
+// ── UTILS ──────────────────────────────────────────────────
+function updateBadgeCount(code) {
+  const count = panier.filter(i => i.code === code).length;
+  const badge = document.getElementById('b-' + code);
+  if (!badge) return;
+  if (count > 0) { badge.textContent = count; badge.style.display = 'block'; }
+  else badge.style.display = 'none';
+}
+
+function updateNavBadge() {
+  const total = panier.length;
+  const badge = document.getElementById('nav-badge');
+  badge.textContent = total;
+  if (total > 0) badge.classList.add('show');
+  else badge.classList.remove('show');
+}
+
+function updateGrandTotal() {
+  document.getElementById('grand-total').textContent = fmt(sessionTotal);
+  document.getElementById('cmd-count').textContent = orders.length;
+}
+
+function fmt(n) { return n.toFixed(2).replace('.', ',') + ' €'; }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1200);
+}
+
+function saveSession() {
+  localStorage.setItem('cf_session', JSON.stringify({ orders, sessionTotal, sessionCash, sessionCB }));
+}
+
+function archiveAndReset() {
+  if (orders.length === 0) {
+    alert('Aucune commande à archiver.');
+    return;
+  }
+  const session = {
+    date: new Date().toLocaleDateString('fr-FR'),
+    orders: JSON.parse(JSON.stringify(orders)),
+    sessionTotal,
+    sessionCash,
+    sessionCB
+  };
+  allSessions.push(session);
+  localStorage.setItem('cf_all_sessions', JSON.stringify(allSessions));
+  orders = [];
+  sessionTotal = 0;
+  sessionCash = 0;
+  sessionCB = 0;
+  lastTicket = null;
+  panier = [];
+  selectedPay = null;
+  localStorage.removeItem('cf_session');
+  document.querySelectorAll('.item-badge').forEach(b => b.style.display='none');
+  updateNavBadge();
+  updateGrandTotal();
+  showPage('menu');
+  showToast('✅ Soirée archivée !');
+}
+
+// Long press on brand = archive & reset
+let resetTimer;
+document.getElementById('brand-btn').addEventListener('touchstart', () => {
+  resetTimer = setTimeout(() => {
+    if (confirm('Clôturer la soirée et archiver toutes les commandes ?')) archiveAndReset();
+  }, 2000);
+});
+document.getElementById('brand-btn').addEventListener('touchend', () => clearTimeout(resetTimer));
+document.getElementById('brand-btn').addEventListener('mousedown', () => {
+  resetTimer = setTimeout(() => {
+    if (confirm('Clôturer la soirée et archiver toutes les commandes ?')) archiveAndReset();
+  }, 2000);
+});
+document.getElementById('brand-btn').addEventListener('mouseup', () => clearTimeout(resetTimer));
+
+init();
+</script>
+</body>
+</html>
